@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>客服管理后台 | 星海科技</title>
+<meta name="description" content="智能客服管理后台：对话记录、人工接管、满意度与意图统计、FAQ 知识库维护。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="page-admin">
+
+<!-- 登录门 -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="brand-mark">星</div>
+    <h1>客服管理后台</h1>
+    <p>请输入管理访问码，查看对话记录、满意度统计与知识库。</p>
+    <form id="gateForm">
+      <div class="field">
+        <label for="gateCode">管理访问码</label>
+        <input class="input" id="gateCode" type="password" placeholder="输入访问码" autocomplete="off" required>
+      </div>
+      <div class="gate-err" id="gateErr"></div>
+      <button class="btn btn-primary btn-block" id="gateBtn" type="submit">进入后台</button>
+    </form>
+    <div class="gate-note">
+      访问码仅保存在服务端，校验通过后本次浏览器会话内有效。<br>
+      会话记录含用户对话内容，请勿对外分享后台入口。
+    </div>
+    <div style="margin-top:14px"><a href="index.html" style="font-size:12.5px">← 返回客服对话页</a></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div class="admin" id="adminApp" hidden>
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">星</div>
+      <div>
+        <div class="brand-name">星海客服</div>
+        <div class="brand-sub" style="font-size:11px;color:#7d8db5">Agent Console</div>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <a class="side-link active" href="#" data-view="overview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 13h6V4H4v9ZM14 20h6v-9h-6v9ZM4 20h6v-3H4v3ZM14 7h6V4h-6v3Z"/></svg>
+        数据概览
+      </a>
+      <a class="side-link" href="#" data-view="conversations">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-9A8.4 8.4 0 1 1 21 11.5Z"/></svg>
+        会话记录
+        <span class="badge" id="navPending" hidden>0</span>
+      </a>
+      <a class="side-link" href="#" data-view="faq">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3.2"/><path d="M4 5.5v6c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v-6M4 11.5v6c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v-6"/></svg>
+        知识库
+      </a>
+      <a class="side-link" href="#" data-view="settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4Z"/></svg>
+        设置
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-user">
+        <span class="av">管</span>
+        <div style="min-width:0"><div style="color:#e8eeff;font-weight:600">客服管理员</div><div style="font-size:10.5px;color:#8e9dc4">已通过访问码验证</div></div>
+      </div>
+      <button class="btn btn-ghost btn-sm btn-block" id="btnLogout" type="button">退出登录</button>
+      <a href="index.html" class="btn btn-ghost btn-sm btn-block" style="justify-content:center">返回对话页</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 概览 -->
+    <section class="view active" id="view-overview">
+      <div class="main-head">
+        <div>
+          <h1>数据概览</h1>
+          <p id="overviewSub">最近 14 天会话与满意度表现</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-ghost btn-sm" id="btnRefreshStats" type="button">刷新数据</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat brand">
+          <div class="lbl">总对话数</div>
+          <div class="val" id="stTotal">—</div>
+          <div class="sub" id="stTotalSub">累计会话</div>
+          <div class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-9A8.4 8.4 0 1 1 21 11.5Z"/></svg></div>
+        </div>
+        <div class="stat">
+          <div class="lbl">今日新增</div>
+          <div class="val" id="stToday">—</div>
+          <div class="sub" id="stTodaySub">今日 0 点起</div>
+          <div class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div>
+        </div>
+        <div class="stat ok">
+          <div class="lbl">平均满意度</div>
+          <div class="val" id="stCsat">—</div>
+          <div class="sub" id="stCsatSub">暂无评价</div>
+          <div class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.9l5.9-.9L12 3.6Z"/></svg></div>
+        </div>
+        <div class="stat warn">
+          <div class="lbl">转人工率</div>
+          <div class="val" id="stHandoff">—</div>
+          <div class="sub" id="stHandoffSub">含排队与已接管</div>
+          <div class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h2.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5ZM20 14h-2.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1H19a1 1 0 0 0 1-1v-5Z"/></svg></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel-lg">
+          <h3>会话趋势</h3>
+          <div class="sub">按天统计新建会话数，柱高为当日会话量</div>
+          <div class="bars" id="trendBars"></div>
+        </div>
+        <div class="panel-lg">
+          <h3>待接入队列 <span class="chip chip-warn" id="queueCount">0</span></h3>
+          <div class="sub">用户已转人工，等待客服接管</div>
+          <div class="queue" id="queueList"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-even">
+        <div class="panel-lg">
+          <h3>用户意图分布</h3>
+          <div class="sub">按会话主意图归类</div>
+          <div id="intentDist"></div>
+        </div>
+        <div class="panel-lg">
+          <h3>满意度分布 <span class="hint" id="rateMeta"></span></h3>
+          <div class="sub">5 星最高，4-5 星计为满意</div>
+          <div id="ratingDist"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 会话记录 -->
+    <section class="view" id="view-conversations">
+      <div class="main-head">
+        <div>
+          <h1>会话记录</h1>
+          <p>点击任意会话查看完整对话，可直接接管并回复用户</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-ghost btn-sm" id="btnRefreshConv" type="button">刷新</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input class="input search" id="convSearch" placeholder="搜索会话尾号、用户或消息内容…">
+        <select class="select" id="convStatus" style="width:148px">
+          <option value="">全部状态</option>
+          <option value="ai">AI 服务中</option>
+          <option value="waiting_human">等待人工</option>
+          <option value="human">人工处理中</option>
+          <option value="closed">已结束</option>
+        </select>
+        <select class="select" id="convIntent" style="width:148px">
+          <option value="">全部意图</option>
+          <option value="refund">退款售后</option>
+          <option value="order">订单物流</option>
+          <option value="tech">技术支持</option>
+          <option value="other">其他 / 咨询</option>
+        </select>
+        <span class="count-hint" id="convCount"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:74px">会话</th>
+              <th>最后一条消息</th>
+              <th style="width:96px">意图</th>
+              <th style="width:102px">状态</th>
+              <th style="width:76px">消息</th>
+              <th style="width:86px">满意度</th>
+              <th style="width:96px">最近活跃</th>
+            </tr>
+          </thead>
+          <tbody id="convBody">
+            <tr><td colspan="7"><div class="empty">加载中…</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 知识库 -->
+    <section class="view" id="view-faq">
+      <div class="main-head">
+        <div>
+          <h1>FAQ 知识库</h1>
+          <p>客服回答时优先检索这里的标准答案，命中次数用于评估内容有效性</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-primary btn-sm" id="btnAddFaq" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            新增条目
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:88px">分类</th>
+              <th>问题</th>
+              <th style="width:150px">关键词</th>
+              <th style="width:64px">命中</th>
+              <th style="width:70px">状态</th>
+              <th style="width:132px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="faqBody">
+            <tr><td colspan="6"><div class="empty">加载中…</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="view" id="view-settings">
+      <div class="main-head">
+        <div>
+          <h1>设置</h1>
+          <p>访问码与运行信息</p>
+        </div>
+      </div>
+
+      <div class="grid-2-even">
+        <div class="panel-lg">
+          <h3>修改管理访问码</h3>
+          <div class="sub">建议使用 12 位以上、包含字母与数字的组合</div>
+          <form id="codeForm" style="display:flex;flex-direction:column;gap:12px">
+            <div class="field">
+              <label for="oldCode">当前访问码</label>
+              <input class="input" id="oldCode" type="password" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="newCode">新访问码</label>
+              <input class="input" id="newCode" type="password" autocomplete="off" minlength="8" required>
+            </div>
+            <div class="field">
+              <label for="newCode2">确认新访问码</label>
+              <input class="input" id="newCode2" type="password" autocomplete="off" minlength="8" required>
+            </div>
+            <button class="btn btn-primary" type="submit" style="align-self:flex-start">保存修改</button>
+          </form>
+        </div>
+
+        <div class="panel-lg">
+          <h3>运行信息</h3>
+          <div class="sub">数据与模型均由云端托管</div>
+          <div class="kv"><span>数据存储</span><b>云端数据库（4 张表）</b></div>
+          <div class="kv"><span>对话历史</span><b>按会话实时持久化</b></div>
+          <div class="kv"><span>大模型</span><b id="setModel">云端无密钥调用</b></div>
+          <div class="kv"><span>知识库条目</span><b id="setFaq">—</b></div>
+          <div class="kv"><span>累计命中</span><b id="setHits">—</b></div>
+          <div class="kv"><span>客服在线时段</span><b>每日 9:00 - 21:00</b></div>
+          <p class="hint" style="margin-top:14px;line-height:1.7">
+            管理后台通过服务端校验访问码，所有读写都走受控的数据库函数，前端不持有任何数据库凭证。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 会话详情抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <h3 id="dTitle">会话详情</h3>
+      <div class="sub" id="dSub">—</div>
+    </div>
+    <button class="x" id="dClose" type="button" aria-label="关闭">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body scroll" id="dBody"></div>
+  <div class="drawer-foot">
+    <div class="row" id="dStatusRow">
+      <button class="btn btn-ghost btn-sm" data-set="human" type="button">接管会话</button>
+      <button class="btn btn-ghost btn-sm" data-set="ai" type="button">交还 AI</button>
+      <button class="btn btn-ghost btn-sm" data-set="closed" type="button">结束会话</button>
+      <span class="hint" id="dStatusHint" style="margin-left:auto"></span>
+    </div>
+    <div class="field">
+      <textarea class="textarea" id="dReply" placeholder="以人工客服身份回复用户，发送后用户端 4 秒内可见…"></textarea>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-primary" id="dSend" type="button">发送回复</button>
+    </div>
+  </div>
+</aside>
+
+<!-- FAQ 编辑弹窗 -->
+<div class="modal-mask" id="faqModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="faqModalTitle">新增知识库条目</h3>
+      <button class="x" id="faqModalClose" type="button" aria-label="关闭">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="faqId">
+      <div class="field">
+        <label for="faqQuestion">标准问题</label>
+        <input class="input" id="faqQuestion" placeholder="例如：退款多久能到账？">
+      </div>
+      <div class="field">
+        <label for="faqAnswer">标准答案</label>
+        <textarea class="textarea" id="faqAnswer" rows="5" placeholder="写明步骤、时效与例外情况，模型会据此作答"></textarea>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label for="faqCategory">分类</label>
+          <input class="input" id="faqCategory" placeholder="退款售后 / 订单物流 / 技术支持">
+        </div>
+        <div class="field">
+          <label for="faqPriority">优先级（越大越靠前）</label>
+          <input class="input" id="faqPriority" type="number" value="5" min="0" max="99">
+        </div>
+      </div>
+      <div class="field">
+        <label for="faqKeywords">关键词（逗号分隔，用于匹配用户提问）</label>
+        <input class="input" id="faqKeywords" placeholder="退款,到账,几天">
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)">
+        <input type="checkbox" id="faqEnabled" checked> 启用该条目（关闭后不参与检索）
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="faqCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="faqSave" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/telemetry.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

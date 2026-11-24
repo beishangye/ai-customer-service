@@ -1,0 +1,85 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  quality:
+    name: 质量门禁
+    runs-on: ubuntu-latest
+    env:
+      PORT: 3000
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 语法检查
+        run: |
+          for f in server.js scripts/*.js assets/*.js; do
+            echo "check $f"
+            node --check "$f"
+          done
+
+      - name: HTML 与 JS 引用一致性
+        run: node scripts/check-dom.js
+
+      - name: 启动服务
+        run: |
+          node server.js > /tmp/cs.log 2>&1 &
+          echo $! > /tmp/cs.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1; then
+              echo "server up after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/api/health || (cat /tmp/cs.log; exit 1)
+
+      - name: 路由与安全断言
+        run: |
+          set -e
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          curl -fsS -o /dev/null http://127.0.0.1:3000/admin.html
+          curl -fsS -o /dev/null http://127.0.0.1:3000/assets/app.css
+          curl -fsS http://127.0.0.1:3000/metrics | grep -q "cs_up 1"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/server.js)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/package.json)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/nope)" = "404"
+
+      - name: 埋点到指标的联动
+        run: |
+          set -e
+          curl -fsS -X POST http://127.0.0.1:3000/api/event \
+            -H "Content-Type: application/json" \
+            -d '{"t":"chat","ok":true,"ms":1500,"ttfb":400,"model":"fast-model","intent":"refund","handoff":false,"faq":1}' \
+            -o /dev/null
+          curl -fsS -X POST http://127.0.0.1:3000/api/event \
+            -H "Content-Type: application/json" \
+            -d '{"t":"rate","score":5}' \
+            -o /dev/null
+          curl -fsS http://127.0.0.1:3000/metrics | grep -q 'cs_chat_requests_total{result="ok",model="fast-model"} 1'
+          curl -fsS http://127.0.0.1:3000/metrics | grep -q 'cs_satisfaction_score_total{score="5"} 1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3000/api/event -H 'Content-Type: application/json' -d '{"t":"unknown"}')" = "400"
+
+      - name: 压测冒烟
+        run: node scripts/loadtest.js --url http://127.0.0.1:3000 --path / --n 300 --c 20
+
+      - name: 失败时输出服务日志
+        if: failure()
+        run: cat /tmp/cs.log || true
+
+      - name: 停止服务
+        if: always()
+        run: |
+          if [ -f /tmp/cs.pid ]; then kill "$(cat /tmp/cs.pid)" 2>/dev/null || true; fi
+
+  # 发布说明：本项目的线上环境由 WorkBuddy 平台托管，平台未提供公开的部署 API，
+  # 因此这里不做自动发布，只做质量门禁。若要全自动，需自建 runner 并在其中执行平台 CLI。

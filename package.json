@@ -1,0 +1,16 @@
+{
+  "name": "cs-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless 智能客服系统：零依赖 Node 服务 + 云数据库/大模型 + Prometheus 可观测性",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/check-dom.js",
+    "loadtest": "node scripts/loadtest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

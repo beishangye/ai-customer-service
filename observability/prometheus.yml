@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    app: cs-agent
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: cs-app
+    scheme: https
+    metrics_path: /metrics
+    scrape_interval: 15s
+    # 平台网关要求分享码，这里以查询参数形式带上（与浏览器首次访问的 ?sharecode= 一致）
+    params:
+      sharecode: ["ECMHV35VLZ"]
+    static_configs:
+      - targets: ["ai-customer-service-57536.app.workbuddy.host:443"]
+
+  # 本地调试时改用下面这一段，并把上面那段注释掉
+  # - job_name: cs-app-local
+  #   scheme: http
+  #   metrics_path: /metrics
+  #   static_configs:
+  #     - targets: ["host.docker.internal:3100"]

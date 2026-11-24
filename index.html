@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小星 · 智能客服 | 星海科技</title>
+<meta name="description" content="星海科技智能客服：多轮对话、知识库检索、意图识别与人工转接。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="page-chat">
+<div class="app">
+
+  <!-- 左侧品牌栏 -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">星</div>
+      <div>
+        <div class="brand-name">星海科技</div>
+        <div class="brand-sub">Xinghai · Customer Care</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="rail-title">服务能力</div>
+      <div class="rail-list" style="margin-top:10px">
+        <div class="rail-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-9A8.4 8.4 0 1 1 21 11.5Z"/></svg>
+          <div><b>多轮对话</b><span>上下文记忆，追问不用重复</span></div>
+        </div>
+        <div class="rail-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3.2"/><path d="M4 5.5v6c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v-6M4 11.5v6c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v-6"/></svg>
+          <div><b>知识库检索</b><span>命中标准答案，减少胡编</span></div>
+        </div>
+        <div class="rail-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h2.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5ZM20 14h-2.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1H19a1 1 0 0 0 1-1v-5Z"/></svg>
+          <div><b>智能转人工</b><span>识别意图，解决不了就交人</span></div>
+        </div>
+        <div class="rail-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18" opacity=".0"/><path d="M3 7h18M3 12h18M3 17h11"/></svg>
+          <div><b>全程留痕</b><span>对话入库，满意度可追踪</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail-card">
+      <div class="row"><span class="dot dot-pulse"></span> 服务运行中</div>
+      <div>7×24 小时在线，人工客服 9:00-21:00 接入。当前由大模型 + 知识库实时应答。</div>
+    </div>
+
+    <div class="rail-foot">
+      <span>智能客服 Demo</span>
+      <a href="admin.html">
+        管理后台
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- 聊天主区 -->
+  <main class="chat">
+    <header class="chat-head">
+      <div class="bot-avatar">星</div>
+      <div class="chat-head-txt">
+        <h1>小星 · 智能客服</h1>
+        <p>
+          <span class="chip chip-ok" id="headStatus"><span class="dot"></span> AI 服务中</span>
+          <span id="headHint">平均响应 2 秒</span>
+        </p>
+      </div>
+      <div class="chat-head-actions">
+        <button class="btn btn-ghost btn-sm" id="btnHandoff" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h2.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5ZM20 14h-2.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1H19a1 1 0 0 0 1-1v-5Z"/></svg>
+          转人工
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btnNew" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          新对话
+        </button>
+      </div>
+    </header>
+
+    <div class="chat-body scroll" id="chatBody">
+      <div class="chat-inner">
+        <div class="welcome" id="welcome">
+          <div class="welcome-card">
+            <span class="chip chip-brand welcome-tag">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l1.9 5.7 5.7 1.9-5.7 1.9L12 17.8l-1.9-5.7L4.4 10.2l5.7-1.9L12 2.6Z"/></svg>
+              大模型 + 企业知识库
+            </span>
+            <h2>你好，我是小星</h2>
+            <p>我是星海科技的智能客服，可以帮你处理退款售后、查询订单物流、排查设备故障。解决不了的问题，我会帮你转接人工同事。</p>
+            <div class="quick-grid" id="quickGrid">
+              <button class="quick" type="button" data-q="我想申请退款，流程是什么？">
+                <span class="qi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></span>
+                <span><b>申请退款</b><span>七天无理由怎么走</span></span>
+              </button>
+              <button class="quick" type="button" data-q="帮我查一下订单物流到哪了，订单号 XH20261124001">
+                <span class="qi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg></span>
+                <span><b>查询订单</b><span>物流进度与改地址</span></span>
+              </button>
+              <button class="quick" type="button" data-q="设备连不上 WiFi 一直断连，怎么排查？">
+                <span class="qi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10 10 0 0 1 13 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg></span>
+                <span><b>技术支持</b><span>设备断连、开不了机</span></span>
+              </button>
+              <button class="quick" type="button" data-q="我要转人工客服">
+                <span class="qi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h2.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5ZM20 14h-2.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1H19a1 1 0 0 0 1-1v-5Z"/></svg></span>
+                <span><b>转人工客服</b><span>9:00-21:00 在线</span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+        <div id="handoffSlot"></div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-inner">
+        <div class="rate-strip hidden" id="rateStrip">
+          <span id="rateLabel">这次服务体验如何？</span>
+          <span class="stars" id="rateStars"></span>
+          <span class="grow"></span>
+          <button class="btn btn-ghost btn-sm" id="rateLater" type="button">稍后</button>
+        </div>
+        <form class="composer" id="composerForm">
+          <textarea id="composerInput" rows="1" placeholder="描述你的问题，例如：订单 XH20261124001 什么时候发货？" maxlength="1000"></textarea>
+          <button class="send-btn" id="sendBtn" type="submit" aria-label="发送">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+        <p class="composer-tip">内容由大模型生成，仅供参考；涉及资金与账号请以人工客服确认为准</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右侧会话洞察 -->
+  <aside class="insight scroll">
+    <div class="insight-head">
+      <h3>本次会话</h3>
+      <span class="chip chip-ghost mono" id="sessionShort">—</span>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">意图识别 <span class="chip chip-brand" id="intentChip">待识别</span></div>
+      <div class="intent-row" id="intentRow">
+        <div class="intent-item" data-intent="refund">
+          <span class="ii"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></span>
+          退款售后 <span class="pct" data-conf="refund"></span>
+        </div>
+        <div class="intent-item" data-intent="order">
+          <span class="ii"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/></svg></span>
+          订单物流 <span class="pct" data-conf="order"></span>
+        </div>
+        <div class="intent-item" data-intent="tech">
+          <span class="ii"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6l1 3 3 1v6l-3 1-1 3H9l-1-3-3-1V7l3-1 1-3Z"/></svg></span>
+          技术支持 <span class="pct" data-conf="tech"></span>
+        </div>
+        <div class="intent-item" data-intent="other">
+          <span class="ii"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span>
+          其他 / 投诉 <span class="pct" data-conf="other"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">知识库命中 <span class="mono" id="faqCount">0 条</span></div>
+      <div id="faqHits"><div class="hint">提问后展示命中的标准问答</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">会话状态</div>
+      <div class="kv"><span>当前处理</span><b id="kvStatus">AI 自动应答</b></div>
+      <div class="kv"><span>消息条数</span><b id="kvCount">0</b></div>
+      <div class="kv"><span>满意度</span><b id="kvRate">未评价</b></div>
+      <div class="kv"><span>模型</span><b id="kvModel">加载中…</b></div>
+    </div>
+
+    <div class="panel" style="padding:12px 14px">
+      <div class="field" style="gap:4px">
+        <label for="modelSelect">推理模型</label>
+        <select class="select" id="modelSelect" disabled></select>
+      </div>
+      <p class="hint" style="margin:8px 0 0">切换后对后续回答生效，已产生的历史消息保留。</p>
+    </div>
+  </aside>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/telemetry.js"></script>
+<script src="assets/chat.js"></script>
+</body>
+</html>
