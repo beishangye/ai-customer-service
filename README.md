@@ -94,6 +94,8 @@ cd observability
 docker compose up -d
 ```
 
+> 注意：下面两个地址只有在**本机容器跑起来之后**才存在。没装 Docker 或没执行上面的命令时，浏览器会直接报“无法连接”，这是连接层面的拒绝，不是应用报错。另外，线上应用的 `/metrics` 本身一直可用，只是默认没有采集者在抓。
+
 - Prometheus：http://localhost:9090 （Targets 里应能看到 `cs-app` 为 UP）
 - Grafana：http://localhost:3001 （admin / admin），看板「智能客服 · 运行概览」自动加载
 
