@@ -205,3 +205,4 @@ params:
 > · 建 50 条离线评测集跑真实链路，按结果修口径、补知识库关键词、澄清意图边界，意图 92%→100%、召回 90.3%→100%
 > · 权限「表级 RLS 全拒绝 + SECURITY DEFINER 收口」；12 类 Prometheus 指标 + 每次问答的链路追踪，按 trace id 回放
 > · 压测 200 并发 523 RPS、0 错误，定位瓶颈为排队而非拒绝（P95 432→1207ms）
+> · 用 Python + 官方 MCP SDK 实现订单工具 MCP server（stdio / streamable-http），43 项 pytest 覆盖协议握手、错误分层与重试
