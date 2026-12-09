@@ -54,5 +54,25 @@
         faqHits: s.faq_hits,
       });
     },
+    trace: function (tr) {
+      if (!tr || !tr.id) return;
+      post({
+        t: 'trace',
+        id: tr.id,
+        question: tr.question,
+        model: tr.model,
+        intent: tr.intent,
+        handoff: tr.handoff === true,
+        faqCount: tr.faqCount || 0,
+        toolCount: tr.toolCount || 0,
+        totalMs: Math.round(tr.totalMs || 0),
+        ttfbMs: Math.round(tr.ttfbMs || 0),
+        spans: Array.isArray(tr.spans)
+          ? tr.spans.slice(0, 12).map(function (sp) {
+            return { n: sp.name, ms: Math.round(sp.ms || 0), d: String(sp.detail || '').slice(0, 40) };
+          })
+          : [],
+      });
+    },
   };
 })();

@@ -118,6 +118,8 @@ function routeOf(pathname) {
   if (pathname === '/metrics') return '/metrics';
   if (pathname === '/healthz' || pathname === '/api/health') return '/api/health';
   if (pathname === '/api/event') return '/api/event';
+  if (pathname === '/trace' || pathname.startsWith('/trace/')) return '/trace/*';
+  if (pathname.startsWith('/api/trace/')) return '/api/trace/*';
   if (pathname.startsWith('/assets/')) return '/assets/*';
   return 'other';
 }
@@ -225,6 +227,144 @@ function renderMetrics() {
 }
 
 /* ------------------------------------------------------------------
+   链路追踪（进程内环形缓冲，重启清空）
+   ------------------------------------------------------------------ */
+
+const TRACE_LIMIT = 200;
+const traces = new Map();
+
+const INTENT_CN = { refund: '退款售后', order: '订单物流', tech: '技术支持', other: '其他' };
+
+/* span 名允许 : 和 #（如 tool:lookup_order、model#2），但长度与字符仍受限 */
+function safeSpanName(value) {
+  const s = String(value == null ? '' : value).trim();
+  return /^[a-zA-Z0-9._:#-]{1,40}$/.test(s) ? s : 'span';
+}
+
+function saveTrace(payload) {
+  const rawId = String((payload && payload.id) || '');
+  const id = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+  if (!id) return false;
+
+  const spans = Array.isArray(payload.spans)
+    ? payload.spans.slice(0, 12).map((s) => ({
+      n: safeSpanName(s.n),
+      ms: Math.round(clampNumber(s.ms, 0, 120000)),
+      d: String(s.d == null ? '' : s.d).slice(0, 40),
+    }))
+    : [];
+
+  traces.set(id, {
+    id,
+    question: String(payload.question || '').slice(0, 30),
+    model: safeLabel(payload.model, 'unknown'),
+    intent: ['refund', 'order', 'tech', 'other'].indexOf(payload.intent) >= 0 ? payload.intent : 'other',
+    handoff: payload.handoff === true,
+    faqCount: Math.round(clampNumber(payload.faqCount, 0, 20)),
+    toolCount: Math.round(clampNumber(payload.toolCount, 0, 10)),
+    totalMs: Math.round(clampNumber(payload.totalMs, 0, 120000)),
+    ttfbMs: Math.round(clampNumber(payload.ttfbMs, 0, 120000)),
+    spans,
+    receivedAt: Date.now(),
+  });
+
+  if (traces.size > TRACE_LIMIT) {
+    const oldest = traces.keys().next().value;
+    traces.delete(oldest);
+  }
+  return true;
+}
+
+function traceTime(ts) {
+  return new Date(ts).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+}
+
+const TRACE_CSS = [
+  '*{box-sizing:border-box}',
+  'body{margin:0;background:#f5f7fb;color:#0f172a;font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+  '.wrap{max-width:880px;margin:0 auto;padding:30px 20px 60px}',
+  'h1{font-size:19px;margin:0 0 4px}',
+  '.sub{color:#64748b;font-size:12.5px;margin-bottom:18px}',
+  '.sub a{color:#2f5cf6;text-decoration:none}',
+  '.card{background:#fff;border:1px solid #e4e9f2;border-radius:14px;padding:16px 18px;margin-bottom:14px}',
+  'table{width:100%;border-collapse:collapse;font-size:13px}',
+  'th{text-align:left;color:#64748b;font-weight:600;font-size:11.5px;padding:8px 10px;border-bottom:1px solid #eef2f8;background:#f8fafc;white-space:nowrap}',
+  'td{padding:9px 10px;border-bottom:1px solid #f1f5f9}',
+  'tr:last-child td{border-bottom:none}',
+  'a{color:#2f5cf6;text-decoration:none}a:hover{text-decoration:underline}',
+  '.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}',
+  '.kv{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:#475569}',
+  '.kv b{color:#0f172a;font-weight:600}',
+  '.wf-row{display:grid;grid-template-columns:150px 1fr 76px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}',
+  '.wf-n{color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.wf-track{height:12px;background:#eef2f8;border-radius:6px;overflow:hidden}',
+  '.wf-bar{display:block;height:100%;border-radius:6px;background:#4f7dff}',
+  '.wf-bar.tool{background:#0f9d76}.wf-bar.persist{background:#f0a020}.wf-bar.retrieval{background:#7c5cff}',
+  '.wf-ms{text-align:right;color:#64748b;font-variant-numeric:tabular-nums}',
+  '.empty{padding:38px;text-align:center;color:#94a3b8;font-size:13px}',
+  '.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;background:#eef2f8;color:#475569;white-space:nowrap}',
+  'td.nowrap{white-space:nowrap}',
+].join('');
+
+function tracePage(title, body) {
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="robots" content="noindex,nofollow">' +
+    '<title>' + title + '</title><style>' + TRACE_CSS + '</style></head><body>' +
+    '<div class="wrap">' + body + '</div></body></html>';
+}
+
+function renderTraceIndex() {
+  const list = Array.from(traces.values()).sort((a, b) => b.receivedAt - a.receivedAt).slice(0, 40);
+  const rows = list.length
+    ? list.map((t) =>
+      '<tr>' +
+      '<td class="mono nowrap">' + traceTime(t.receivedAt) + '</td>' +
+      '<td class="nowrap"><a class="mono" href="/trace/' + t.id + '">' + t.id + '</a></td>' +
+      '<td>' + String(t.question || '').replace(/[<>&]/g, '') + '</td>' +
+      '<td><span class="chip">' + (INTENT_CN[t.intent] || t.intent) + '</span></td>' +
+      '<td class="mono nowrap">' + t.spans.length + '</td>' +
+      '<td class="mono nowrap">' + t.totalMs + ' ms</td>' +
+      '<td class="mono nowrap">' + t.ttfbMs + ' ms</td>' +
+      '</tr>'
+    ).join('')
+    : '<tr><td colspan="7"><div class="empty">还没有链路数据。在对话页问一句带订单号的问题，再回来刷新。</div></td></tr>';
+
+  return tracePage('链路回放 · 智能客服',
+    '<h1>链路回放</h1>' +
+    '<div class="sub">每次问答的检索 / 模型 / 工具 / 落库耗时，保留最近 ' + TRACE_LIMIT + ' 条，进程重启清空 · <a href="/">返回对话页</a></div>' +
+    '<div class="card"><table><thead><tr>' +
+    '<th>时间</th><th>Trace ID</th><th>问题片段</th><th>意图</th><th>阶段</th><th>总耗时</th><th>首字</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>');
+}
+
+function renderTraceDetail(t) {
+  const total = Math.max(t.spans.reduce((sum, s) => sum + s.ms, 0), 1);
+  const bars = t.spans.map((s) => {
+    const pct = Math.max(2, Math.min(100, Math.round((s.ms / total) * 100)));
+    const cls = s.n.indexOf('tool') === 0 ? 'tool' : s.n.indexOf('persist') === 0 ? 'persist' : s.n.indexOf('retrieval') === 0 ? 'retrieval' : '';
+    return '<div class="wf-row">' +
+      '<span class="wf-n" title="' + s.d + '">' + s.n + '</span>' +
+      '<span class="wf-track"><i class="wf-bar ' + cls + '" style="width:' + pct + '%"></i></span>' +
+      '<span class="wf-ms">' + s.ms + ' ms</span></div>';
+  }).join('');
+
+  return tracePage('链路 · ' + t.id,
+    '<h1>链路 ' + t.id + '</h1>' +
+    '<div class="sub">' + traceTime(t.receivedAt) + ' · <a href="/trace">全部链路</a> · <a href="/">对话页</a></div>' +
+    '<div class="card"><div class="kv">' +
+    '<span>问题：<b>' + String(t.question || '—') + '</b></span>' +
+    '<span>意图：<b>' + (INTENT_CN[t.intent] || t.intent) + '</b></span>' +
+    '<span>转人工：<b>' + (t.handoff ? '是' : '否') + '</b></span>' +
+    '<span>知识库：<b>' + t.faqCount + ' 条</b></span>' +
+    '<span>工具：<b>' + t.toolCount + ' 次</b></span>' +
+    '<span>总耗时：<b>' + t.totalMs + ' ms</b></span>' +
+    '<span>首字：<b>' + t.ttfbMs + ' ms</b></span>' +
+    '</div></div>' +
+    '<div class="card">' + (bars || '<div class="empty">没有 span</div>') + '</div>');
+}
+
+/* ------------------------------------------------------------------
    埋点接收
    ------------------------------------------------------------------ */
 
@@ -287,6 +427,10 @@ function handleEvent(payload) {
     gauges.satisfaction_count = clampNumber(payload.rated, 0, 1e9);
     gauges.faq_hits = clampNumber(payload.faqHits, 0, 1e12);
     return true;
+  }
+
+  if (t === 'trace') {
+    return saveTrace(payload);
   }
 
   return false;
@@ -374,6 +518,38 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && pathname === '/metrics') {
     send(res, 200, renderMetrics(), {
       'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/trace') {
+    send(res, 200, renderTraceIndex(), {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && pathname.indexOf('/trace/') === 0) {
+    const id = pathname.slice('/trace/'.length).replace(/[^a-zA-Z0-9_-]/g, '');
+    const trace = traces.get(id);
+    if (!trace) {
+      notFound(res);
+      return;
+    }
+    send(res, 200, renderTraceDetail(trace), {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && pathname.indexOf('/api/trace/') === 0) {
+    const id = pathname.slice('/api/trace/'.length).replace(/[^a-zA-Z0-9_-]/g, '');
+    const trace = traces.get(id);
+    send(res, trace ? 200 : 404, JSON.stringify(trace || { error: 'not_found' }), {
+      'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
     });
     return;

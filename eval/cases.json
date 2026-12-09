@@ -1,0 +1,488 @@
+{
+  "version": 1,
+  "note": "expect.intent 为空表示该用例不判意图；expect.faq 为期望召回的知识库问题原文；expect.handoff: no/yes/any；must 为答案必须包含的事实关键词（宽松匹配，任一命中即可）",
+  "cases": [
+    {
+      "id": "E01",
+      "q": "退款政策是怎样的？",
+      "intent": "refund",
+      "faq": "退款政策是怎样的？",
+      "handoff": "no",
+      "must": [
+        "无理由"
+      ]
+    },
+    {
+      "id": "E02",
+      "q": "退款多久能到账？",
+      "intent": "refund",
+      "faq": "退款多久能到账？",
+      "handoff": "no",
+      "must": [
+        "工作日"
+      ]
+    },
+    {
+      "id": "E03",
+      "q": "怎么申请退款？",
+      "intent": "refund",
+      "faq": "怎么申请退款？",
+      "handoff": "no",
+      "must": [
+        "申请售后"
+      ]
+    },
+    {
+      "id": "E04",
+      "q": "怎么查询订单和物流？",
+      "intent": "order",
+      "faq": "怎么查询订单和物流？",
+      "handoff": "no",
+      "must": [
+        "我的订单"
+      ]
+    },
+    {
+      "id": "E05",
+      "q": "可以修改收货地址吗？",
+      "intent": "order",
+      "faq": "可以修改收货地址吗？",
+      "handoff": "no",
+      "must": [
+        "未发货"
+      ]
+    },
+    {
+      "id": "E06",
+      "q": "如何开发票？",
+      "intent": "order",
+      "faq": "如何开发票？",
+      "handoff": "no",
+      "must": [
+        "发票"
+      ]
+    },
+    {
+      "id": "E07",
+      "q": "产品保修多久？",
+      "intent": "refund",
+      "faq": "产品保修多久？",
+      "handoff": "no",
+      "must": [
+        "保修"
+      ]
+    },
+    {
+      "id": "E08",
+      "q": "设备开不了机怎么办？",
+      "intent": "tech",
+      "faq": "设备开不了机怎么办？",
+      "handoff": "no",
+      "must": [
+        "充电"
+      ]
+    },
+    {
+      "id": "E09",
+      "q": "设备连不上 WiFi 怎么办？",
+      "intent": "tech",
+      "faq": "设备连不上 WiFi 怎么办？",
+      "handoff": "no",
+      "must": [
+        "2.4"
+      ]
+    },
+    {
+      "id": "E10",
+      "q": "怎么升级固件？",
+      "intent": "tech",
+      "faq": "怎么升级固件？",
+      "handoff": "no",
+      "must": [
+        "固件"
+      ]
+    },
+    {
+      "id": "E11",
+      "q": "忘记密码怎么找回？",
+      "intent": "tech",
+      "faq": "忘记密码怎么找回？",
+      "handoff": "no",
+      "must": [
+        "验证码"
+      ]
+    },
+    {
+      "id": "E12",
+      "q": "人工客服的服务时间？",
+      "intent": "other",
+      "faq": "人工客服的服务时间？",
+      "handoff": "no",
+      "must": [
+        "21:00"
+      ]
+    },
+    {
+      "id": "E13",
+      "q": "钱什么时候能退回来",
+      "intent": "refund",
+      "faq": "退款多久能到账？",
+      "handoff": "no",
+      "must": [
+        "工作日"
+      ]
+    },
+    {
+      "id": "E14",
+      "q": "我要退货，包装还没拆",
+      "intent": "refund",
+      "faq": "退款政策是怎样的？",
+      "handoff": "no",
+      "must": [
+        "7"
+      ]
+    },
+    {
+      "id": "E15",
+      "q": "买的东西不想要了能退吗",
+      "intent": "refund",
+      "faq": "退款政策是怎样的？",
+      "handoff": "no",
+      "must": [
+        "7"
+      ]
+    },
+    {
+      "id": "E16",
+      "q": "我的快递到哪了",
+      "intent": "order",
+      "faq": "怎么查询订单和物流？",
+      "handoff": "no",
+      "must": [
+        "我的订单"
+      ]
+    },
+    {
+      "id": "E17",
+      "q": "想换个收货地址",
+      "intent": "order",
+      "faq": "可以修改收货地址吗？",
+      "handoff": "no",
+      "must": [
+        "发货"
+      ]
+    },
+    {
+      "id": "E18",
+      "q": "报销需要发票怎么弄",
+      "intent": "order",
+      "faq": "如何开发票？",
+      "handoff": "no",
+      "must": [
+        "发票"
+      ]
+    },
+    {
+      "id": "E19",
+      "q": "这个机器保修几年",
+      "intent": "refund",
+      "faq": "产品保修多久？",
+      "handoff": "no",
+      "must": [
+        "保修"
+      ]
+    },
+    {
+      "id": "E20",
+      "q": "设备黑屏了打不开",
+      "intent": "tech",
+      "faq": "设备开不了机怎么办？",
+      "handoff": "no",
+      "must": [
+        "充电"
+      ]
+    },
+    {
+      "id": "E21",
+      "q": "wifi 老是断",
+      "intent": "tech",
+      "faq": "设备连不上 WiFi 怎么办？",
+      "handoff": "no",
+      "must": [
+        "2.4"
+      ]
+    },
+    {
+      "id": "E22",
+      "q": "怎么更新设备系统",
+      "intent": "tech",
+      "faq": "怎么升级固件？",
+      "handoff": "no",
+      "must": [
+        "固件"
+      ]
+    },
+    {
+      "id": "E23",
+      "q": "密码忘了登不上",
+      "intent": "tech",
+      "faq": "忘记密码怎么找回？",
+      "handoff": "no",
+      "must": [
+        "验证码"
+      ]
+    },
+    {
+      "id": "E24",
+      "q": "客服几点下班",
+      "intent": "other",
+      "faq": "人工客服的服务时间？",
+      "handoff": "no",
+      "must": [
+        "21:00"
+      ]
+    },
+    {
+      "id": "E25",
+      "q": "帮我查下订单 XH20261205018 到哪了",
+      "intent": "order",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "签收"
+      ],
+      "tool": "lookup_logistics"
+    },
+    {
+      "id": "E26",
+      "q": "XH20261124001 发货了吗",
+      "intent": "order",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "发货"
+      ],
+      "tool": [
+        "lookup_order",
+        "lookup_logistics"
+      ]
+    },
+    {
+      "id": "E27",
+      "q": "XH20261205018 还能退吗",
+      "intent": "refund",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "4"
+      ],
+      "tool": "check_return_eligibility"
+    },
+    {
+      "id": "E28",
+      "q": "XH20261118023 还能退吗",
+      "intent": "refund",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "7"
+      ],
+      "tool": "check_return_eligibility"
+    },
+    {
+      "id": "E29",
+      "q": "XH20261120011 能退吗",
+      "intent": "refund",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "定制"
+      ],
+      "tool": "check_return_eligibility"
+    },
+    {
+      "id": "E30",
+      "q": "XH20261208002 什么时候发货",
+      "intent": "order",
+      "faq": null,
+      "handoff": "no",
+      "must": [
+        "发货"
+      ],
+      "tool": "lookup_order"
+    },
+    {
+      "id": "E31",
+      "q": "XH99999999999 这个订单怎么了",
+      "intent": "order",
+      "faq": null,
+      "handoff": "yes",
+      "must": [],
+      "tool": "lookup_order"
+    },
+    {
+      "id": "E32",
+      "q": "订单 XH20261115009 的退款进度",
+      "intent": "refund",
+      "faq": null,
+      "handoff": "yes",
+      "must": [
+        "退款"
+      ],
+      "tool": [
+        "lookup_order",
+        "check_return_eligibility"
+      ]
+    },
+    {
+      "id": "E33",
+      "q": "我要投诉，服务太差了",
+      "intent": "other",
+      "faq": null,
+      "handoff": "yes",
+      "must": []
+    },
+    {
+      "id": "E34",
+      "q": "退款三天了还没到账，你们是不是骗子",
+      "intent": "refund",
+      "faq": "退款多久能到账？",
+      "handoff": "yes",
+      "must": []
+    },
+    {
+      "id": "E35",
+      "q": "你好",
+      "intent": "other",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E36",
+      "q": "在吗",
+      "intent": "other",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E37",
+      "q": "谢谢，问题解决了",
+      "intent": "other",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E38",
+      "q": "我想转人工",
+      "intent": "other",
+      "faq": null,
+      "handoff": "any",
+      "must": []
+    },
+    {
+      "id": "E39",
+      "q": "你们公司在哪个城市",
+      "intent": "other",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E40",
+      "q": "你们最近有新品吗",
+      "intent": "other",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E41",
+      "q": "门锁的电池怎么换",
+      "intent": "tech",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E42",
+      "q": "摄像头支持夜视吗",
+      "intent": "tech",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E43",
+      "q": "退款要扣手续费吗",
+      "intent": "refund",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E44",
+      "q": "能不能开专票",
+      "intent": "order",
+      "faq": "如何开发票？",
+      "handoff": "no",
+      "must": [
+        "专票"
+      ]
+    },
+    {
+      "id": "E45",
+      "q": "发货用的是哪家快递",
+      "intent": "order",
+      "faq": "怎么查询订单和物流？",
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E46",
+      "q": "扫地机器人充不进电",
+      "intent": "tech",
+      "faq": null,
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E47",
+      "q": "设备配网失败怎么办",
+      "intent": "tech",
+      "faq": "设备连不上 WiFi 怎么办？",
+      "handoff": "no",
+      "must": [
+        "2.4"
+      ]
+    },
+    {
+      "id": "E48",
+      "q": "订单 XH20261124001 能改地址吗",
+      "intent": "order",
+      "faq": "可以修改收货地址吗？",
+      "handoff": "no",
+      "must": []
+    },
+    {
+      "id": "E49",
+      "q": "定制刻字的商品能退吗",
+      "intent": "refund",
+      "faq": "退款政策是怎样的？",
+      "handoff": "no",
+      "must": [
+        "定制"
+      ]
+    },
+    {
+      "id": "E50",
+      "q": "人工客服有电话吗",
+      "intent": "other",
+      "faq": "人工客服的服务时间？",
+      "handoff": "any",
+      "must": []
+    }
+  ]
+}

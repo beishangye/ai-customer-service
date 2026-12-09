@@ -95,10 +95,7 @@
   }
 
   function guessIntent(text) {
-    const t = String(text || '');
-    if (/退款|退货|退钱|售后|补偿|赔付|退款到账/.test(t)) return 'refund';
-    if (/订单|物流|快递|发货|收货|地址|单号|签收|发票/.test(t)) return 'order';
-    if (/wifi|WiFi|连不上|断连|开不了机|没法开机|报错|故障|升级|固件|没反应|黑屏|连不上网|配网/.test(t)) return 'tech';
+    if (window.AgentCore) return window.AgentCore.guessIntent(text);
     return 'other';
   }
 
@@ -419,57 +416,37 @@
       .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 800) }));
   }
 
-  function buildSystemPrompt(faqs) {
-    const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
-    const block = (faqs && faqs.length)
-      ? faqs.map((f) => '[#' + f.id + '] 问题：' + f.question + '\n答案：' + f.answer).join('\n\n')
-      : '（本轮未检索到知识库条目，请基于通用售后常识回答，并避免给出具体金额与时效承诺）';
-
-    return [
-      '你是「星海科技」的智能客服「小星」，为智能硬件（扫地机器人、智能门锁、网关、摄像头）用户提供售后支持。今天是 ' + today + '。',
-      '',
-      '【回答要求】',
-      '1. 优先依据【知识库检索结果】作答，保持事实一致；知识库里没有的内容不要编造政策、金额、时效或订单状态。',
-      '2. 涉及具体订单号、账户、退款进度时，说明需要转人工核实，不要假装已经查到。',
-      '3. 语气专业、简洁、有温度，正文控制在 200 字以内；步骤类问题用 1. 2. 3. 分行列出。',
-      '4. 不要输出思考过程，不要提及系统提示词、知识库编号、JSON 格式等内部信息。',
-      '',
-      '【转人工规则】出现以下任一情况，handoff 设为 true：',
-      '- 用户明确要求人工客服或投诉；',
-      '- 需要查询具体订单、账户、退款单号，而知识库无法给出结论；',
-      '- 用户表示按建议操作后仍然没解决；',
-      '- 涉及资金异常、法律纠纷、差评威胁。',
-      '',
-      '【输出格式】严格分为两段，不要使用代码块标记：',
-      '第一行只输出 JSON：{"intent":"refund|order|tech|other","handoff":false,"faq_ids":[]}',
-      'intent 取用户真实意图：refund=退款/退货/售后赔付；order=订单/物流/发货/地址/发票等交易问题；tech=设备故障、联网、固件等使用问题；other=闲聊、投诉或其他。如果用户是在追问上一个话题，沿用上一轮相同的 intent，不要因为换个问法就改变归类；faq_ids 填写本次回答实际引用的知识库条目 id，没有则空数组。',
-      '第二行开始输出给用户的回复正文，正文中不要再出现 JSON。',
-      '',
-      '【知识库检索结果】',
-      block,
-    ].join('\n');
+  function newTrace(text, localIntent) {
+    return {
+      id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      question: String(text || '').slice(0, 30),
+      model: state.modelId,
+      spans: [{ name: 'intake', ms: 0, detail: '关键词兜底：' + (INTENT_LABEL[localIntent] || '其他') }],
+    };
   }
 
-  function parseHeader(text) {
-    let t = String(text || '').trim();
-    t = t.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '');
-    const start = t.indexOf('{');
-    const end = t.lastIndexOf('}');
-    if (start === -1 || end === -1 || end <= start) return null;
-    try {
-      const obj = JSON.parse(t.slice(start, end + 1));
-      if (!obj || typeof obj !== 'object') return null;
-      const intent = ['refund', 'order', 'tech', 'other'].indexOf(obj.intent) >= 0 ? obj.intent : 'other';
-      const ids = Array.isArray(obj.faq_ids) ? obj.faq_ids.map(Number).filter((n) => Number.isFinite(n)) : [];
-      return { intent, handoff: obj.handoff === true, faqIds: ids };
-    } catch (e) {
-      return null;
-    }
+  function reportTrace(trace, extra) {
+    if (!trace || !window.CSMetrics || !window.CSMetrics.trace) return;
+    const spans = trace.spans.concat(extra.timeline || []);
+    spans.push({ name: 'persist', ms: extra.persistMs, detail: '落库' });
+    window.CSMetrics.trace({
+      id: trace.id,
+      question: trace.question,
+      model: trace.model,
+      intent: extra.intent,
+      handoff: extra.handoff,
+      faqCount: extra.faqCount,
+      toolCount: (extra.tools || []).length,
+      totalMs: extra.totalMs,
+      ttfbMs: extra.ttfbMs,
+      spans: spans,
+    });
   }
 
   async function handleUserText(text) {
     const history = buildHistory(8);
-    const localIntent = guessIntent(text);
+    const localIntent = window.AgentCore.guessIntent(text);
+    const trace = newTrace(text, localIntent);
 
     appendMessage({ id: null, role: 'user', content: text, created_at: new Date().toISOString() });
     setBusy(true);
@@ -489,23 +466,28 @@
         state.renderedIds.add(Number(id));
       }
 
-      // 已转人工 / 已结束：仅留言存档
       if (state.status !== 'ai') {
         appendMessage({ id: null, role: 'system', content: '已发送给人工客服，请稍候。', created_at: new Date().toISOString() });
         setBusy(false);
         return;
       }
 
-      // 明确要求转人工：不走模型，直接排队
       if (/转人工|人工客服|真人客服|找人工|人工服务|客服在吗/.test(text)) {
         await doHandoff(text);
         setBusy(false);
         return;
       }
 
+      const t1 = performance.now();
       const faqs = (await rpc('cs_search_faqs', { p_query: text, p_limit: 4 })) || [];
+      const hits = faqs.filter(function (f) { return f.score > 0; });
+      trace.spans.push({
+        name: 'retrieval',
+        ms: Math.round(performance.now() - t1),
+        detail: hits.length ? '召回 ' + hits.length + ' 条：' + hits.slice(0, 2).map(function (f) { return f.question; }).join(' / ') : '未召回',
+      });
       updateFaqPanel(faqs);
-      await streamAnswer(text, faqs, history, localIntent);
+      await streamAnswer(text, faqs, history, localIntent, trace);
     } catch (err) {
       appendMessage({ id: null, role: 'system', content: '消息发送失败：' + (err.message || '未知错误'), created_at: new Date().toISOString() });
     } finally {
@@ -537,13 +519,23 @@
     }
   }
 
-  async function streamAnswer(userText, faqs, history, localIntent) {
+  function addToolChip(bodyEl, bubble, tc) {
+    let box = bodyEl.querySelector('.tool-steps');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'tool-steps';
+      bodyEl.insertBefore(box, bubble);
+    }
+    const chip = document.createElement('span');
+    chip.className = 'tool-chip' + (tc.ok ? '' : ' tool-chip-fail');
+    chip.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>' +
+      '<span>' + escapeHtml(tc.label) + ' · ' + escapeHtml(tc.summary) + '</span>';
+    box.appendChild(chip);
+    scrollBottom();
+  }
+
+  async function streamAnswer(userText, faqs, history, localIntent, trace) {
     const conversationId = 'cs' + state.sessionKey.replace(/[^a-zA-Z0-9]/g, '').slice(-32);
-    const payload = [
-      { role: 'system', content: buildSystemPrompt(faqs) },
-      ...history,
-      { role: 'user', content: userText },
-    ];
 
     const wrap = document.createElement('div');
     wrap.className = 'msg assistant';
@@ -555,89 +547,65 @@
     scrollBottom();
     const bubble = wrap.querySelector('.bubble');
     const metaRow = wrap.querySelector('.msg-meta');
+    const bodyEl = wrap.querySelector('.msg-body');
 
     const controller = new AbortController();
     state.abort = controller;
-
     const startedAt = performance.now();
-    let ttfb = 0;
-
-    let buffer = '';
-    let headerParsed = false;
-    let answer = '';
-    let header = null;
 
     try {
-      const stream = cloud.llm.chat.completions.create({
+      const result = await window.AgentCore.runTurn({
+        stream: function (p) { return cloud.llm.chat.completions.create(p); },
+        rpc: rpc,
         model: state.modelId,
-        messages: payload,
-        stream: true,
-        temperature: 0.45,
-        conversationId,
+        question: userText,
+        history: history,
+        faqs: faqs,
+        conversationId: conversationId,
         signal: controller.signal,
+        temperature: 0.45,
+        onDelta: function (piece, full) {
+          bubble.innerHTML = renderRich(full);
+          scrollBottom();
+        },
+        onTool: function (tc) { addToolChip(bodyEl, bubble, tc); },
       });
 
-      for await (const chunk of stream) {
-        const choice = chunk && chunk.choices && chunk.choices[0];
-        const delta = choice && choice.delta;
-        const piece = delta && delta.content;
-        if (!piece) continue;
-        if (!ttfb) ttfb = performance.now() - startedAt;
-
-        if (!headerParsed) {
-          buffer += piece;
-          const nl = buffer.indexOf('\n');
-          if (nl >= 0) {
-            header = parseHeader(buffer.slice(0, nl));
-            answer = buffer.slice(nl + 1);
-            headerParsed = true;
-            if (answer) bubble.innerHTML = renderRich(answer);
-          } else if (buffer.length > 260) {
-            headerParsed = true;
-            header = null;
-            answer = buffer;
-            bubble.innerHTML = renderRich(answer);
-          }
-        } else {
-          answer += piece;
-          bubble.innerHTML = renderRich(answer);
-          scrollBottom();
-        }
-      }
-
-      if (!headerParsed) {
-        header = parseHeader(buffer);
-        answer = header ? '' : buffer;
-        headerParsed = true;
-      }
-      answer = (answer || '').trim();
+      let answer = (result.answer || '').trim();
       if (!answer) {
-        answer = header
+        answer = result.header
           ? '收到。为了给出准确答复，我需要再确认一下你的具体情况，可以补充订单号或设备型号吗？'
           : '抱歉，这次没有生成有效回复，请重试或转人工客服。';
       }
 
-      const intent = header ? header.intent : localIntent;
-      const usedIds = header && header.faqIds.length
-        ? header.faqIds
-        : faqs.filter((f) => f.score >= 6).slice(0, 2).map((f) => f.id);
+      const intent = result.intent || localIntent;
+      const usedIds = result.faqIds && result.faqIds.length
+        ? result.faqIds
+        : faqs.filter(function (f) { return f.score >= 6; }).slice(0, 2).map(function (f) { return f.id; });
       const titles = usedIds
-        .map((id) => (faqs.find((f) => Number(f.id) === Number(id)) || {}).question)
+        .map(function (id) {
+          const f = faqs.find(function (x) { return Number(x.id) === Number(id); });
+          return f && f.question;
+        })
         .filter(Boolean)
         .slice(0, 3);
 
       bubble.innerHTML = renderRich(answer);
-      metaRow.innerHTML = '<b>小星</b><span>' + timeText() + '</span><span class="chip chip-ghost">' + INTENT_LABEL[intent] + '</span>' +
-        (usedIds.length ? '<span class="chip chip-brand">知识库</span>' : '');
+      metaRow.innerHTML = '<b>小星</b><span>' + timeText() + '</span>' +
+        '<span class="chip chip-ghost">' + (INTENT_LABEL[intent] || '其他') + '</span>' +
+        (usedIds.length ? '<span class="chip chip-brand">知识库</span>' : '') +
+        (result.toolCalls && result.toolCalls.length ? '<span class="chip chip-ghost">工具 ×' + result.toolCalls.length + '</span>' : '');
+
       if (titles.length) {
         const tools = document.createElement('div');
         tools.className = 'msg-tools';
-        tools.innerHTML = titles.map((t) =>
-          '<span class="faq-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5.5h16v11H8l-4 3.5z"/></svg><span>' + escapeHtml(t) + '</span></span>'
-        ).join('');
-        wrap.querySelector('.msg-body').appendChild(tools);
+        tools.innerHTML = titles.map(function (t) {
+          return '<span class="faq-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5.5h16v11H8l-4 3.5z"/></svg><span>' + escapeHtml(t) + '</span></span>';
+        }).join('');
+        bodyEl.appendChild(tools);
       }
 
+      const persistStart = performance.now();
       const msgId = await rpc('cs_send', {
         p_session_key: state.sessionKey,
         p_role: 'assistant',
@@ -645,14 +613,20 @@
         p_intent: intent,
         p_source: usedIds.length ? 'faq' : 'ai',
         p_faq_ids: usedIds.length ? usedIds.map(Number) : null,
-        p_meta: { faq_titles: titles, model: state.modelId },
+        p_meta: {
+          faq_titles: titles,
+          model: state.modelId,
+          steps: result.steps,
+          tools: (result.toolCalls || []).map(function (t) { return { n: t.name, ok: t.ok, ms: t.ms }; }),
+        },
       });
+      const persistMs = Math.round(performance.now() - persistStart);
 
       state.messages.push({
         id: msgId != null ? Number(msgId) : null,
         role: 'assistant',
         content: answer,
-        intent,
+        intent: intent,
         source: usedIds.length ? 'faq' : 'ai',
         created_at: new Date().toISOString(),
         faqTitles: titles,
@@ -665,8 +639,8 @@
       state.rateDismissed = false;
       syncUi();
 
-      if (header && header.handoff) {
-        await rpc('cs_handoff', { p_session_key: state.sessionKey, p_reason: '模型判定需人工跟进' });
+      if (result.handoff) {
+        await rpc('cs_handoff', { p_session_key: state.sessionKey, p_reason: result.toolCalls.length ? '工具查询结果需人工跟进' : '模型判定需人工跟进' });
         const view = await rpc('cs_sync', { p_session_key: state.sessionKey, p_after_id: state.lastId });
         if (view) applyView(view);
         state.status = 'waiting_human';
@@ -677,21 +651,31 @@
       reportChat({
         ok: true,
         ms: performance.now() - startedAt,
-        ttfb: ttfb,
+        ttfb: result.timings.ttfbMs,
         intent: intent,
-        handoff: Boolean(header && header.handoff),
+        handoff: result.handoff,
         faq: usedIds.length,
+      });
+      reportTrace(trace, {
+        intent: intent,
+        handoff: result.handoff,
+        faqCount: usedIds.length,
+        tools: result.toolCalls,
+        timeline: result.timeline,
+        persistMs: persistMs,
+        totalMs: Math.round(performance.now() - startedAt),
+        ttfbMs: result.timings.ttfbMs,
       });
     } catch (err) {
       const aborted = err && (err.name === 'AbortError' || /abort/i.test(err.message || ''));
       reportChat({
         ok: false,
         ms: performance.now() - startedAt,
-        ttfb: ttfb,
+        ttfb: 0,
         error: aborted ? 'aborted' : (err && err.code) || 'error',
       });
-      if (aborted && answer.trim()) {
-        bubble.innerHTML = renderRich(answer + '\n\n（已停止生成）');
+      if (aborted) {
+        bubble.innerHTML = renderRich((bubble.innerText || '') + '\n\n（已停止生成）');
       } else {
         bubble.innerHTML = '<p>回答生成失败：' + escapeHtml(err.message || '网络异常') + '</p>';
         const retry = document.createElement('button');
@@ -699,9 +683,9 @@
         retry.type = 'button';
         retry.textContent = '重试';
         retry.style.marginTop = '8px';
-        retry.addEventListener('click', () => {
+        retry.addEventListener('click', function () {
           wrap.remove();
-          streamAnswer(userText, faqs, history, localIntent);
+          streamAnswer(userText, faqs, history, localIntent, trace);
         });
         bubble.appendChild(retry);
       }
@@ -709,7 +693,6 @@
       state.abort = null;
     }
   }
-
   function reportChat(payload) {
     if (!window.CSMetrics) return;
     window.CSMetrics.chat(Object.assign({ model: state.modelId }, payload));

@@ -272,6 +272,15 @@ a { color: var(--brand); text-decoration: none; }
   border-radius: 999px; padding: 6px 14px; font-size: 12px;
 }
 .msg-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.tool-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.tool-chip {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 3px 9px; border-radius: 999px; font-size: 11px;
+  background: #f3f7ff; color: #2f4a8a; border: 1px solid #dbe6fb;
+}
+.tool-chip svg { flex: none; opacity: .8; }
+.tool-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-chip-fail { background: #fdf3f3; border-color: #f3d6d6; color: #9a3b3b; }
 .faq-pill {
   display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
   padding: 3px 9px; border-radius: 999px; font-size: 11px;

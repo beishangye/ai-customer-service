@@ -25,3 +25,6 @@ observability/grafana-data/
 # 压测与临时产物
 .metrics.tmp
 coverage/
+
+# 评测产出（可随时重跑生成）
+eval/reports/

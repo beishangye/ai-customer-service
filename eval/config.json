@@ -1,0 +1,7 @@
+{
+  "endpoint": "https://ai-customer-service-57536.app.workbuddy.host",
+  "origin": "https://ai-customer-service-57536.app.workbuddy.host",
+  "publishableKey": "wbpk_7czmsGsgyo08f5Ouc9zsvF_YjMZRRtr2gtvAI1M9tVoh6eLUbHCS6J6",
+  "model": "fast-model",
+  "concurrency": 3
+}

@@ -30,6 +30,9 @@ jobs:
       - name: HTML 与 JS 引用一致性
         run: node scripts/check-dom.js
 
+      - name: 核心逻辑单测
+        run: node scripts/selftest.js
+
       - name: 启动服务
         run: |
           node server.js > /tmp/cs.log 2>&1 &
