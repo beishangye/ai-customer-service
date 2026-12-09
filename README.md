@@ -34,6 +34,9 @@ WorkBuddy 云服务（一个应用 = 一个环境）
 上游大模型（按模型路由，应用侧不持有 API Key）
 ```
 
+另有一个可选的 Python 入口 `mcp-server/`：用官方 MCP SDK 把同样的三个只读工具暴露为标准 MCP 工具
+（`stdio` / `streamable-http`），任意 MCP 客户端都能接入——详见 [mcp-server/README.md](mcp-server/README.md)。
+
 ## 2. Agent 能力设计
 
 一次问答走哪条路径，由模型自己判断，而不是写死的 if/else：
@@ -51,6 +54,20 @@ WorkBuddy 云服务（一个应用 = 一个环境）
 2. **工具循环**（`assets/agent-core.js` 的 `runTurn`）：按 OpenAI tool-call 协议累积 delta，执行工具后把
    结果作为 `role: "tool"` 消息回灌，最多 3 轮；每轮都可流式输出，正文只在最后一轮渲染。
 3. **工具是只读的**：三个工具都只查不改。写操作（发起退款）刻意没做——它需要人工确认与幂等，属于下一阶段。
+
+### Python MCP 服务（`mcp-server/`）
+
+同一套工具还有一份 Python 实现，走标准 Model Context Protocol，可被任意 MCP 客户端接入：
+
+| 项 | 实现 |
+|---|---|
+| 工具 | `lookup_order` / `lookup_logistics` / `check_return_eligibility`，参数同为 `order_no` |
+| 传输 | `stdio`（默认，客户端拉起）/ `streamable-http`（`--http 8765`，端点 `/mcp`） |
+| 数据源 | 复用 `cs_lookup_order` RPC，不直连数据库、不持有数据库凭证 |
+| 错误分层 | 输入非法 / 云端故障 → `isError: true`；订单不存在 → `ok: false` 正常返回 |
+| 验证 | `python -m cs_mcp --selftest`（5 订单 × 3 工具）、43 项 pytest、真实 stdio 握手 |
+
+两条链路共用同一套退货判定规则（`tests/test_tools.py` 有规则表锁契约），避免网页与 MCP 给出不同答案。
 
 ## 3. 离线评测
 
@@ -166,6 +183,7 @@ params:
 4. 起服务断言路由、`/metrics`、源码 404
 5. 埋点→指标联动、非法事件返回 400
 6. 低并发压测冒烟
+7. Python MCP 服务：`pip install -e ".[dev]"` + `pytest`（43 项，含真实 MCP 握手与本地假云端重试测试）
 
 > 发布说明：线上由平台托管，平台未提供公开部署 API，CI 只做质量门禁。**评测不放进 CI**——
 > 它要真实调用模型、消耗额度且结果有波动，改为手动执行并归档报告。
@@ -178,6 +196,7 @@ params:
 4. **计数器与 trace 存在进程内存**：重新发布即清零，最多保留 200 条 trace。
 5. **`/metrics` 与 `/trace` 公网可读**：只有聚合数字与 30 字以内的提问片段，无完整对话；生产应加鉴权。
 6. **工具只读**：退款、改地址等写操作未实现，需要人工确认与幂等设计。
+7. **MCP 服务 stdio 无鉴权**：本机进程信任模型，能起进程就能用；`--http` 若暴露公网必须自加 token 网关。
 
 ## 9. 简历用总结
 

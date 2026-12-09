@@ -86,3 +86,39 @@ jobs:
 
   # 发布说明：本项目的线上环境由 WorkBuddy 平台托管，平台未提供公开的部署 API，
   # 因此这里不做自动发布，只做质量门禁。若要全自动，需自建 runner 并在其中执行平台 CLI。
+
+  mcp:
+    name: Python MCP 服务
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: mcp-server/pyproject.toml
+
+      - name: 安装
+        run: pip install -e ".[dev]"
+
+      - name: 工具清单自检（不联网）
+        run: |
+          python - <<'PY'
+          import asyncio
+          from cs_mcp.server import mcp
+
+          tools = asyncio.run(mcp.list_tools())
+          names = sorted(t.name for t in tools)
+          expected = ["check_return_eligibility", "lookup_logistics", "lookup_order"]
+          assert names == expected, names
+          print("tools ok:", names)
+          PY
+
+      - name: 测试（含真实 MCP 握手与本地假云端重试）
+        run: pytest -q

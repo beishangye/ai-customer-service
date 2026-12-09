@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs-mcp"
+version = "0.1.0"
+description = "星海科技订单查询 MCP 服务：把客服系统的三个只读工具暴露为标准 MCP 工具"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.9,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cs-mcp = "cs_mcp.__main__:main"
+
+[tool.setuptools]
+packages = ["cs_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
